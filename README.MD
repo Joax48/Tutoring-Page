@@ -1,5 +1,8 @@
 # Tutoring Project - Flask (Monolithic MVC Architecture)
 
+This repository is a copy of the original Tutoring Project. The original repository is available at https://github.com/dsalazar-lectures/CI0136-I2025-final-project
+; however, since it is currently private, this repository serves as a public copy.
+
 ## General Description
 
 This project consists of developing a web platform for tutoring management using Flask with a monolithic architecture based on the MVC (Model-View-Controller) pattern. It will allow the creation, modification, and deletion of tutoring sessions, as well as user management with different roles (student, tutor, administrator).
