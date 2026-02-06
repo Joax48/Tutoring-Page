@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='tutoring_style.css') }}">
+{% endblock %}
+{% include 'navbar.html' %}
+{% block content %}
+
+
+  <div class="content">
+    <div class="flash">
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          {% for message in messages %}
+            <div class="flash-message">{{ message }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+    </div>
+    
+
+    <div class="container">
+      <h1>Mis Tutorías</h1>
+      <div class="divider"></div>
+
+      <div class="filters-header">
+        <form method="GET" action="{{ url_for('tutorial.listTutorTutorials') }}" id="filterForm" class="filters-form">
+          <input 
+            type="text" 
+            name="search" 
+            placeholder="Buscar por título o curso" 
+            value="{{ request.args.get('search', '') }}" 
+            id="searchInput"
+          />
+        
+          <select name="sort" onchange="document.getElementById('filterForm').submit()">
+            <option value="">Ordenar por fecha</option>
+            <option value="asc" {% if request.args.get('sort') == 'asc' %}selected{% endif %}>Más cercanas</option>
+            <option value="desc" {% if request.args.get('sort') == 'desc' %}selected{% endif %}>Más lejanas</option>
+            <option value="spots" {% if current_sort == 'spots' %}selected{% endif %}>Más cupos disponibles</option>
+          </select>
+        </form>
+
+        <script>
+          let debounceTimer;
+          const searchInput = document.getElementById('searchInput');
+          const form = document.getElementById('filterForm');
+        
+          searchInput.addEventListener('input', () => {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(() => {
+              form.submit();
+            }, 500);
+          });
+        </script>
+
+        <a href="{{ url_for('tutorial.create_tutorial') }}" class="button-edit">Crear nueva tutoría</a>
+      </div>
+
+      <div class="tutory-list">
+        {% if tutorias %}
+          {% for tutoria in tutorias %}
+            <div class="tutory-tab">
+              <h2>{{ tutoria.title }}</h2>
+              
+              <div class="tutory-card">
+                <div class="column">
+                  <p><strong>Curso:</strong> {{ tutoria.subject }}</p>
+                  <p><strong>Fecha:</strong> {{ tutoria.date }}</p>
+                </div>
+              </div>
+
+              <div class="actions">
+                <a href="{{ url_for('tutorial.getTutoriaById', id=tutoria.id, user_role='tutor') }}" class="button-edit">Ver detalles</a>
+                <a href="{{ url_for('tutorial.edit_tutorial', id=tutoria.id) }}" class="button-edit">Editar</a>
+                <a href="{{ url_for('review_bp.comments_by_session', tutoria_id=tutoria.id) }}" class="button-edit">Retroalimentaciones</a>
+                <form action="{{ url_for('tutorial.cancel_tutorial', id=tutoria.id) }}" method="POST" style="display: inline;" onsubmit="return confirm('¿Está seguro que desea cancelar esta tutoría?');">
+                  <input type="hidden" name="confirm" value="true">
+                  <button type="submit" class="button-delete">Cancelar Tutoría</button>
+                </form>
+              </div>
+            </div>
+          {% endfor %}
+        {% else %}
+          <p class="no-available">No hay tutorías disponibles.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      setTimeout(() => {
+        const flashMessages = document.querySelectorAll('.flash-message');
+        flashMessages.forEach(msg => {
+          msg.style.transition = 'opacity 0.5s ease';
+          msg.style.opacity = '0';
+          setTimeout(() => msg.remove(), 500);
+        });
+      }, 3000);
+    });
+  </script>
+  
+{% endblock %}

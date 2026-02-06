@@ -1,0 +1,66 @@
+<head>
+    <script>
+        function confirmUnsubscribe(tutoriaId) {
+            if (confirm("¿Estás seguro de que quieres desuscribirte de esta tutoría?")) {
+                document.getElementById(`unsubscribe-form-${tutoriaId}`).submit();
+            }
+            return false;
+        }
+    </script>
+</head>
+
+{% include 'navbar.html' %}
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <h4 class="mt-4 mb-4 fw-bold">My Tutorings</h4>
+    <div class="row">
+        {% for tutoria in tutorias %}
+        <div class="col-md-4 mb-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">{{ tutoria.title }}</h5>
+                    <div class="card-text">
+                        <p><strong>Tutor:</strong> {{ tutoria.tutor }}</p>
+                        <p><strong>Fecha:</strong> {{ tutoria.date }}</p>
+                        <p class="text-muted">
+                            {{ tutoria.student_list|length }} estudiantes inscritos
+                        </p>
+                    </div>
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('tutorial.getTutoriaById', id=tutoria.id) }}"
+                            class="btn btn-outline-primary">
+                            Ver Detalles
+                        </a>
+                        <a href="{{ url_for('review_bp.comments_by_session', tutoria_id=tutoria.id) }}"
+                            class="btn btn-outline-secondary">
+                            Retroalimentación
+                        </a>
+                            
+                        <form id="unsubscribe-form-{{ tutoria.id }}" 
+                            action="{{ url_for('tutorial.unsubscribe_tutorial', id=tutoria.id) }}" 
+                            method="POST"
+                            style="display: inline;">
+                            
+                            <button type="button" 
+                                    class="btn btn-danger"
+                                    style="width: 100%;"
+                                    onclick="return confirmUnsubscribe('{{ tutoria.id }}')">
+                                Desuscribirse
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12">
+            <div class="alert alert-warning">
+                No estás inscrito en ninguna tutoría actualmente.
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

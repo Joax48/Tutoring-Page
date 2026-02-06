@@ -1,0 +1,362 @@
+{% extends 'base.html' %}
+  {% include 'navbar.html' %}
+{% block content %}
+<style>
+  .profile-container {
+    background-color: #f2f2f2;
+    border-radius: 12px;
+  }
+
+  .profile-btn-primary {
+    background-color: #4d84c4;
+    border: none;
+    border-radius: 8px;
+  }
+
+  .profile-btn-primary:hover {
+    background-color: #3a6fa8;
+  }
+
+  .profile-badge {
+    background-color: #198754;
+    color: white;
+    font-weight: 600;
+    border-radius: 20px;
+  }
+
+  .logout-btn {
+    background-color: #832630;
+    border: none;
+  }
+
+  .logout-btn:hover {
+    background-color: #832630;
+  }
+</style>
+
+<div class="container mt-4">
+  <h4 class="mb-4 fw-bold">Your Profile</h4>
+
+  <!-- Profile section -->
+  <div class="d-flex align-items-center justify-content-between p-4 profile-container">
+    <div class="d-flex align-items-center">
+      <div class="me-3 position-relative">
+        <img id="profileImage" 
+             src="{{ session.get('profile_picture_url', 'https://cdn-icons-png.flaticon.com/512/149/149071.png') }}"
+             class="rounded-circle" alt="User Avatar" width="80" height="80" 
+             style="object-fit: cover; border: 3px solid #f8f9fa;"
+             onerror="this.src='https://cdn-icons-png.flaticon.com/512/149/149071.png'; console.log('Profile image failed to load:', this.getAttribute('src'));"
+             onload="console.log('Profile image loaded successfully:', this.src);">
+      </div>
+      <div>
+        <h5 class="mb-1">{{ name }}</h5>
+        {% set badge_class =
+          "bg-success" if role == "Student" else
+          "bg-primary" if role == "Tutor" else
+          "bg-dark" if role == "Admin" else "bg-secondary"
+        %}
+        <span class="badge {{ badge_class }} px-3 py-1 text-white">{{ role }}</span>
+      </div>
+    </div>
+    <div>
+      <!-- Button to open modal -->
+      <button class="btn profile-btn-primary text-white px-3" data-bs-toggle="modal" data-bs-target="#editProfileModal">
+        <i class="bi bi-pencil"></i> Edit
+      </button>
+      <!-- Button to logout -->
+      <form action="{{ url_for('auth.logout') }}" method="post">
+        <button type="submit" class="btn logout-btn text-white mt-4">Log out</button>
+      </form>
+    </div> 
+  </div>
+
+  <!-- Additional information -->
+  <div class="mt-4 p-4 profile-container d-flex justify-content-between align-items-center">
+  <div>
+      <h6 class="fw-bold mb-2">Information</h6>
+      <div class="mb-1 text-muted">Email</div>
+      <div>{{ email }}</div>
+    </div>
+
+    {% if role == 'Student' %}
+      <a href="{{ url_for('subscriptions.get_subscriptions') }}" class="btn btn-success px-4">
+        Subscriptions
+      </a>
+    {% endif %}
+  </div>
+
+  <!-- My tutorings section -->
+  {% if role == "Tutor" %}
+    <h4 class="mt-4 mb-4 fw-bold">My Tutorings</h4>
+    <div class="row">
+      {% for tutoria in tutorias %}
+      <div class="col-md-4 mb-4">
+        <div class="card">
+          <div class="card-body">
+            <h5 class="card-title">{{ tutoria.title }}</h5>
+            <p class="card-text">
+              <strong>Materia:</strong> {{ tutoria.subject }}<br>
+              <strong>Fecha:</strong> {{ tutoria.date }}<br>
+              <strong>Estudiantes inscritos:</strong> {{ tutoria.student_list|length }}
+            </p>
+            <a href="{{ url_for('tutorial.getTutoriaById', id=tutoria.id) }}" class="btn btn-primary">
+              Ver Detalles
+            </a>
+            <a href="{{ url_for('tutorial.edit_tutorial', id=tutoria.id) }}" class="btn btn-secondary">
+              Editar
+            </a>
+            <form action="{{ url_for('tutorial.cancel_tutorial', id=tutoria.id) }}" method="POST" style="display: inline;" onsubmit="return confirm('¿Está seguro que desea cancelar esta tutoría?');">
+              <input type="hidden" name="confirm" value="true">
+              <button type="submit" class="btn logout-btn text-white">Cancelar</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      {% else %}
+        <div class="col-12">
+          <div class="alert alert-info">
+            No tienes tutorías programadas.
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div></div>
+  {% endif %}
+
+  <!--Settings Section-->
+  <h4 class="mt-4 mb-4 fw-bold">Configuración</h4>
+  <div class="mt-4 p-4 profile-container d-flex flex-column gap-3">
+    <!-- User preferences subsection -->
+    <h6 class="fw-bold mb-2">Preferencias de usuario</h6>
+    <div>
+      <!-- Enable/disable email notifications -->
+      <div class="form-check form-switch">
+        <!-- Toggle -->
+        <input class="form-check-input me-3"
+          type="checkbox"
+          id="email_notification_status"
+          name="email_notification_status"
+          {% if notification_enabled %}checked{% endif %}>
+        <label class="form-check-label me-3" for="email_notification_status">Notificaciones activadas</label>
+        <!-- Icon helper -->
+        <i class="bi bi-info-circle text-primary" 
+          data-bs-toggle="tooltip" 
+          data-bs-placement="right" 
+          title="Al desactivar esta opción, dejarás de recibir notificaciones por correo electrónico, exceptuando las relacionadas a cambios de contraseña."
+          style="cursor: pointer;">
+        </i>
+      </div>
+    </div>
+
+    <!-- Account security subsection -->
+    <h6 class="fw-bold mb-2">Seguridad de la cuenta</h6>
+    <div>
+      <!-- Change password -->
+      <div class="mt-1">
+        <a href="{{ url_for('cpassword.index') }}" class="btn btn-outline-primary btn-sm">
+          <i class="bi bi-key"></i> Cambiar Contraseña
+        </a>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_content %}
+<!-- Edit modal -->
+<div class="modal fade" id="editProfileModal" tabindex="-1" aria-labelledby="editProfileModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rounded-3 shadow">
+      <form method="POST" action="{{ url_for('profile.edit_profile') }}">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold" id="editProfileModalLabel">Edit Profile</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+
+        <div class="modal-body">
+          {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+              {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                  {{ message }}
+                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+              {% endfor %}
+            {% endif %}
+          {% endwith %}
+
+          <!-- Hidden field for profile picture URL -->
+          <input type="hidden" id="profile_picture_url" name="profile_picture_url" value="">
+
+          <div class="mb-3">
+            <label class="form-label">Profile Picture</label>
+            <div class="d-flex align-items-center gap-3">
+              <img id="modalProfileImage" 
+                   src="{{ session.get('profile_picture_url', 'https://cdn-icons-png.flaticon.com/512/149/149071.png') }}"
+                   class="rounded-circle" alt="Foto de Perfil actual" width="60" height="60"
+                   style="object-fit: cover; border: 2px solid #e9ecef;"
+                   onerror="this.src='https://cdn-icons-png.flaticon.com/512/149/149071.png';">
+              <div id="profilePictureUpload"></div>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="name" class="form-label">Full Name</label>
+            <input type="text" class="form-control" id="name" name="name" value="{{ name }}">
+          </div>
+
+          <div class="mb-3">
+            <label for="role" class="form-label">Role</label>
+            <select class="form-select" id="role" name="role">
+              <option value="Student" {% if role == 'Student' %}selected{% endif %}>Student</option>
+              <option value="Tutor" {% if role == 'Tutor' %}selected{% endif %}>Tutor</option>
+              <option value="Admin" {% if role == 'Admin' %}selected{% endif %}>Admin</option>
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Email</label>
+            <input type="text" class="form-control" value="{{ email }}" disabled>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn profile-btn-primary text-white" onclick="handleFormSubmit()">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    {% if show_modal or (get_flashed_messages(with_categories=true)|length > 0) %}
+      var editModal = new bootstrap.Modal(document.getElementById('editProfileModal'));
+      editModal.show();
+    {% endif %}
+  });
+</script>
+
+<!-- Call function to update notification status-->
+<script src="/static/upload-widget-simple.js"></script>
+<script>
+  // Load profile picture from sessionStorage if available
+  document.addEventListener('DOMContentLoaded', function() {
+    console.log('Page loaded, checking profile picture settings...');
+    console.log('Session profile picture URL:', "{{ session.get('profile_picture_url', 'NONE') }}");
+    
+    // Clear any old sessionStorage data after page load (successful save)
+    // This prevents conflicts with the saved profile picture URL
+    if (window.location.search.includes('success') || 
+        document.querySelector('.alert-success')) {
+      console.log('Success detected, clearing temp profile picture from sessionStorage');
+      sessionStorage.removeItem('temp_profile_picture_url');
+    }
+    
+    const tempProfilePic = sessionStorage.getItem('temp_profile_picture_url');
+    console.log('Temp profile picture from sessionStorage:', tempProfilePic);
+    
+    if (tempProfilePic) {
+      const profileImg = document.getElementById('profileImage');
+      const modalImg = document.getElementById('modalProfileImage');
+      if (profileImg && tempProfilePic !== profileImg.src) {
+        console.log('Updating profile image with temp URL:', tempProfilePic);
+        profileImg.src = tempProfilePic;
+      }
+      if (modalImg && tempProfilePic !== modalImg.src) {
+        modalImg.src = tempProfilePic;
+      }
+    }
+  });
+
+  // Get the email_notification_status (toggle) value if a change is detected
+  document.getElementById("email_notification_status").addEventListener("change", function () {
+    // Invertimos para que coincida el toggle activado con false
+    const status = this.checked;
+    // Petición a la función
+    fetch("/update_notification_status", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: `status=${status}`
+    });
+  });
+
+  // Initialize profile picture uploader when modal opens
+  document.getElementById('editProfileModal').addEventListener('shown.bs.modal', function () {
+    // Clear any existing uploader button first
+    const uploadContainer = document.getElementById('profilePictureUpload');
+    uploadContainer.innerHTML = '';
+    
+    // Create profile picture uploader
+    const profileUploader = FileUploadWidget.createProfileUploader({
+      buttonText: 'Cambiar Foto',
+      buttonClass: 'btn btn-outline-primary btn-sm',
+      onSuccess: (file) => {
+        console.log('Profile picture upload success:', file);
+        console.log('File URL:', file.url);
+        
+        // Update both profile images for preview
+        document.getElementById('profileImage').src = file.url;
+        document.getElementById('modalProfileImage').src = file.url;
+        
+        // Store temporarily until "Save Changes" is clicked
+        sessionStorage.setItem('temp_profile_picture_url', file.url);
+        
+        // Show success message
+        const alertDiv = document.createElement('div');
+        alertDiv.className = 'alert alert-info alert-dismissible fade show mt-2';
+        alertDiv.innerHTML = `
+          Foto subida.
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        document.querySelector('.modal-body').insertBefore(alertDiv, document.querySelector('.modal-body').firstChild);
+        
+        // Auto-dismiss after 5 seconds
+        setTimeout(() => {
+          if (alertDiv.parentNode) {
+            alertDiv.remove();
+          }
+        }, 5000);
+      },
+      onError: (error) => {
+        // Show error message
+        const alertDiv = document.createElement('div');
+        alertDiv.className = 'alert alert-danger alert-dismissible fade show mt-2';
+        alertDiv.innerHTML = `
+          Error al actualizar la foto de perfil: ${error}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        document.querySelector('.modal-body').insertBefore(alertDiv, document.querySelector('.modal-body').firstChild);
+      }
+    });
+    
+    // Render the uploader button
+    profileUploader.render('#profilePictureUpload');
+  });
+
+  // Handle form submission - transfer temp URL to hidden field
+  function handleFormSubmit() {
+    const tempProfilePic = sessionStorage.getItem('temp_profile_picture_url');
+    if (tempProfilePic) {
+      document.getElementById('profile_picture_url').value = tempProfilePic;
+    }
+    // Don't clear sessionStorage here - let the page reload handle it
+    return true; // Allow form submission to continue
+  }
+
+  // Handle modal close - revert to original image if changes weren't saved
+  document.getElementById('editProfileModal').addEventListener('hidden.bs.modal', function () {
+    const tempProfilePic = sessionStorage.getItem('temp_profile_picture_url');
+    if (tempProfilePic) {
+      // User closed modal without saving - revert images
+      const originalSrc = "{{ session.get('profile_picture_url', 'https://cdn-icons-png.flaticon.com/512/149/149071.png') }}";
+      document.getElementById('profileImage').src = originalSrc;
+      document.getElementById('modalProfileImage').src = originalSrc;
+      
+      // Clear the temporary URL
+      sessionStorage.removeItem('temp_profile_picture_url');
+    }
+  });
+</script>
+{% endblock %}
